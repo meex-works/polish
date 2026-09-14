@@ -1,0 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+:root { --ox: #47101B; --deep: #290913; --ink: #140A0D; --red: #C4161F; --acid: #C8F31E; --bone: #F4F1E8; --muted: #b9b2a6; }
+* { box-sizing: border-box; } html, body { margin: 0; background: var(--ink); color: var(--bone); font: 16px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+.display { font-family: "Archivo Black", "Arial Black", sans-serif; letter-spacing: -.01em; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.grain { position: absolute; inset: 0; pointer-events: none; opacity: .07; background: repeating-linear-gradient(0deg, transparent 0 3px, #000 3px 4px); mix-blend-mode: multiply; }

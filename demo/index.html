@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>polish · qol demo</title>
+<link rel="stylesheet" href="../src/qol.css">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 32px 16px 80px; background: #140a0d; color: #f4f1e8; font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; display: grid; gap: 28px; }
+  h1 { font: 800 28px/1 "Archivo Black", system-ui, sans-serif; margin: 0; }
+  section { display: grid; gap: 10px; padding: 18px; border: 1px solid #47101b; border-radius: 8px; background: #290913; }
+  h2 { margin: 0; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: #c8f31e; }
+  p { margin: 0; color: #d8d2c6; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, input { font: inherit; }
+  button { padding: 8px 12px; border-radius: 6px; border: 1px solid #47101b; background: #140a0d; color: #f4f1e8; cursor: pointer; }
+  button:hover { border-color: #c8f31e; }
+  input { flex: 1 1 260px; min-width: 0; padding: 8px 10px; border-radius: 6px; border: 1px solid #47101b; background: #140a0d; color: #f4f1e8; }
+  code { font-family: ui-monospace, "IBM Plex Mono", monospace; font-size: .9em; color: #c8f31e; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+  .chip.on { border-color: #c8f31e; }
+  video { width: 100%; max-width: 320px; border-radius: 6px; background: #000; }
+</style>
+</head>
+<body>
+<main>
+  <h1>qol demo</h1>
+  <p>Every control below is the real thing, wired the way a page would wire it.</p>
+
+  <section>
+    <h2>Toasts at the moment</h2>
+    <div class="row">
+      <button data-demo="save">Save a card</button>
+      <button data-demo="save">Save it again (collapses)</button>
+      <button data-demo="undo">Remove (with Undo)</button>
+      <button data-demo="fail">A failure</button>
+    </div>
+    <p>Keyed repeats collapse · hover pauses · Escape closes the newest · three at most, and one with an action is never evicted.</p>
+  </section>
+
+  <section>
+    <h2>Copy and share</h2>
+    <div class="row">
+      <code>7eajtBtVm7HAY4Y6XKDWF1YuBx1WPgYNkPWDEpuBtYrW</code>
+      <button data-copy="7eajtBtVm7HAY4Y6XKDWF1YuBx1WPgYNkPWDEpuBtYrW" data-copy-what="the program address">⧉ Copy</button>
+      <button data-share data-share-title="qol demo">Share this page</button>
+    </div>
+    <p>Two attributes. <code>data-copy</code> copies exactly; <code>data-share</code> opens the sheet on phones, copies the link elsewhere.</p>
+  </section>
+
+  <section>
+    <h2>Recent lookups · paste anything · URL state</h2>
+    <form class="row" data-lookup>
+      <input name="a" placeholder="an address, or a Solscan link with one in it" data-a autocomplete="off" spellcheck="false">
+      <button type="submit">Look up</button>
+    </form>
+    <div class="chips" data-recent></div>
+    <p data-lookup-out>The query lives in the URL (<code>?a=</code>) and the last five lookups live in this browser.</p>
+  </section>
+
+  <section>
+    <h2>Since your last visit</h2>
+    <div class="row"><button data-demo="visit">Simulate a later visit</button></div>
+    <p>The first click sets a snapshot and says nothing. The second says what moved.</p>
+  </section>
+
+  <section>
+    <h2>The camera as an input</h2>
+    <div class="row"><button data-demo="scan">Scan a QR</button><button data-demo="stop">Stop</button></div>
+    <video playsinline muted hidden></video>
+    <p data-scan-out>BarcodeDetector where the platform has it; otherwise a decoder you supply.</p>
+  </section>
+</main>
+<script type="module">
+  import { install, addressIn, urlState, recent, since, scanQr } from "../src/qol.js";
+  const qol = install();
+  const $ = (s) => document.querySelector(s);
+  let removed = 0, visits = 0;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-demo]"); if (!b) return;
+    const k = b.dataset.demo;
+    if (k === "save") qol.toast("Saved 2025 Mega Charizard X EX · PSA 9", { key: "save" });
+    if (k === "undo") { removed += 1; qol.toast("Removed from saved", { key: "rm", action: { label: "Undo", run: () => qol.toast("Put back") } }); }
+    if (k === "fail") qol.toast("Could not reach the feed — the numbers on this page are not current", { kind: "alert", key: "fail", action: { label: "Retry", run: () => qol.toast("Reached it") } });
+    if (k === "visit") { visits += 1; const lines = since("demo:seen", { cards: 3 + visits, price: 100 + visits * 2 }, (p, n) => [n.cards > p.cards && `${n.cards - p.cards} card${n.cards - p.cards === 1 ? "" : "s"} in`, n.price !== p.price && `price ${p.price} → ${n.price}`]); if (lines === null) qol.toast("First visit: snapshot taken, nothing said", { key: "visit" }); }
+    if (k === "scan") { const v = $("video"); v.hidden = false; window.__scan = new AbortController(); scanQr(v, { accept: addressIn, signal: window.__scan.signal }).then((a) => { $("[data-scan-out]").textContent = `Read ${a}`; qol.toast(`Scanned ${a.slice(0, 6)}…`); v.hidden = true; }).catch((err) => { $("[data-scan-out]").textContent = `No scan: ${err.message}`; v.hidden = true; }); }
+    if (k === "stop") window.__scan?.abort();
+  });
+  const state = urlState({ a: { default: "" } });
+  const KEY = "demo:recent";
+  const chips = (cur) => { $("[data-recent]").innerHTML = recent.get(KEY).map((a) => `<button type="button" class="chip${a === cur ? " on" : ""}" data-chip="${a}">${a.slice(0, 6)}…${a.slice(-4)}</button>`).join("") + (recent.get(KEY).length ? `<button type="button" class="chip" data-chip-clear>clear</button>` : ""); };
+  const go = (raw) => { const a = addressIn(raw); if (!a) { $("[data-lookup-out]").textContent = "No address in that."; return; } if (a !== raw.trim()) qol.toast(`Read the address out of what you pasted: ${a.slice(0, 6)}…`); $("[data-a]").value = a; state.write({ a }); recent.add(KEY, a); chips(a); $("[data-lookup-out]").textContent = `Looked up ${a}`; };
+  $("[data-lookup]").addEventListener("submit", (e) => { e.preventDefault(); go($("[data-a]").value); });
+  $("[data-recent]").addEventListener("click", (e) => { const c = e.target.closest("[data-chip]"); if (c) go(c.dataset.chip); if (e.target.closest("[data-chip-clear]")) { recent.clear(KEY); chips(); } });
+  chips(); const { a } = state.read(); if (a) go(a);
+</script>
+</body>
+</html>

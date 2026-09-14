@@ -1,0 +1,23 @@
+{
+  "name": "@meex-works/polish",
+  "version": "0.1.0",
+  "description": "Quality-of-life primitives for small web apps, and a checker for the hygiene that keeps wallets from flagging your domain.",
+  "type": "module",
+  "license": "MIT",
+  "author": "meex-works",
+  "repository": "github:meex-works/polish",
+  "bin": { "polish": "bin/polish.mjs" },
+  "exports": {
+    ".": "./src/qol.js",
+    "./pure": "./src/pure.js",
+    "./hygiene": "./src/hygiene.mjs",
+    "./qol.css": "./src/qol.css"
+  },
+  "files": ["src", "bin", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "mutate": "node scripts/mutate.mjs",
+    "check": "node bin/polish.mjs check"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css"><style>
+body { width: 1600px; height: 900px; overflow: hidden; position: relative; padding: 56px 64px; }
+h2 { margin: 0 0 18px; font-size: 30px; }
+h2 small { display: block; font: 500 14px/1 "IBM Plex Mono", monospace; letter-spacing: .16em; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.term { padding: 22px 26px; background: #0d0709; border: 1px solid var(--ox); border-radius: 10px; font: 500 15.5px/1.75 "IBM Plex Mono", monospace; color: var(--bone); white-space: pre; box-shadow: 0 40px 80px -40px #000; }
+.ok { color: var(--acid); } .no { color: var(--red); } .dim { color: var(--muted); } .i { color: var(--muted); } .b { font-weight: 600; } .cmd { color: var(--acid); }
+.fix { margin-top: 14px; padding: 14px 18px; border-left: 3px solid var(--acid); background: #160b0e; font: 500 14px/1.6 "IBM Plex Mono", monospace; white-space: pre; color: var(--bone); }
+.fix .k { color: var(--acid); }
+</style></head><body>
+<div class="cols">
+  <div>
+    <h2 class="display"><small>a site after the pass</small>15 of 15</h2>
+    <div class="term"><span class="cmd">$ polish check</span> playset.cards
+
+<span class="ok">✓</span> blocklist:phantom   <span class="dim">must  </span> not on the published list (2247)
+<span class="ok">✓</span> blocklist:solflare  <span class="dim">must  </span> not on the published list (348)
+<span class="ok">✓</span> canonical           <span class="dim">should</span> apex 200 · www 307 → apex
+<span class="ok">✓</span> hsts                <span class="dim">must  </span> max-age=63072000, preload
+<span class="ok">✓</span> csp                 <span class="dim">must  </span> strict
+<span class="ok">✓</span> framing             <span class="dim">must  </span> cannot be framed
+<span class="ok">✓</span> nosniff             <span class="dim">should</span> set
+<span class="ok">✓</span> referrer            <span class="dim">should</span> strict-origin-when-cross-origin
+<span class="ok">✓</span> permissions         <span class="dim">should</span> set
+<span class="ok">✓</span> security.txt        <span class="dim">must  </span> Contact; expires 2027-09-14; policy
+<span class="ok">✓</span> robots.txt          <span class="dim">should</span> present
+<span class="ok">✓</span> sitemap.xml         <span class="dim">should</span> present
+<span class="ok">✓</span> spf                 <span class="dim">should</span> v=spf1 -all
+<span class="ok">✓</span> dmarc               <span class="dim">should</span> p=reject
+<span class="i">·</span> mx                  <span class="dim">info  </span> null MX: receives no mail, says so
+<span class="ok">✓</span> caa                 <span class="dim">should</span> letsencrypt.org, pki.goog, sectigo.com
+
+<span class="b">15 of 15</span> <span class="dim">must/should checks pass</span></div>
+  </div>
+  <div>
+    <h2 class="display"><small>a site before it</small>8 of 15</h2>
+    <div class="term"><span class="cmd">$ polish check</span> a-live-dapp.xyz
+
+<span class="ok">✓</span> blocklist:phantom   <span class="dim">must  </span> not on the published list
+<span class="ok">✓</span> canonical           <span class="dim">should</span> apex 308 → www · www 200
+<span class="ok">✓</span> hsts                <span class="dim">must  </span> max-age=63072000
+<span class="no">✗</span> csp                 <span class="dim">must  </span> missing
+<span class="no">✗</span> framing             <span class="dim">must  </span> can be framed (clickjacking)
+<span class="no">✗</span> nosniff             <span class="dim">should</span> missing
+<span class="no">✗</span> security.txt        <span class="dim">must  </span> missing at /.well-known/security.txt
+<span class="no">✗</span> spf                 <span class="dim">should</span> ~all — soft; a spoofed mail passes
+<span class="no">✗</span> dmarc               <span class="dim">should</span> no DMARC record
+<span class="no">✗</span> caa                 <span class="dim">should</span> any CA may issue for this name
+
+<span class="b">fixes</span></div>
+    <div class="fix"><span class="k">csp</span>
+Content-Security-Policy: default-src 'none'; script-src 'self';
+  connect-src 'self' &lt;your RPC&gt;; frame-ancestors 'none'; …
+
+<span class="k">security.txt</span>
+Contact: mailto:security@yourdomain
+Expires: 2027-09-14T00:00:00.000Z
+Policy: https://yourdomain/security
+
+<span class="k">dmarc</span>
+TXT _dmarc  "v=DMARC1; p=reject; rua=mailto:you@yourdomain"</div>
+  </div>
+</div>
+<div class="grain"></div>
+</body></html>
