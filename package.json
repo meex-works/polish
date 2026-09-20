@@ -6,18 +6,28 @@
   "license": "MIT",
   "author": "meex-works",
   "repository": "github:meex-works/polish",
-  "bin": { "polish": "bin/polish.mjs" },
+  "bin": {
+    "polish": "bin/polish.mjs"
+  },
   "exports": {
     ".": "./src/qol.js",
     "./pure": "./src/pure.js",
     "./hygiene": "./src/hygiene.mjs",
-    "./qol.css": "./src/qol.css"
+    "./qol.css": "./src/qol.css",
+    "./serve": "./src/serve.mjs"
   },
-  "files": ["src", "bin", "README.md", "LICENSE"],
+  "files": [
+    "src",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "mutate": "node scripts/mutate.mjs",
     "check": "node bin/polish.mjs check"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

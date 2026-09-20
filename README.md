@@ -109,6 +109,24 @@ Where a long code would otherwise be typed from a physical thing — a grading l
 
 `demo/index.html` wires all seven. Open it over any static server.
 
+## serve · the hygiene, produced
+
+The server half of `polish check`: what a Worker or fetch handler should emit, as code.
+
+```js
+import { hygiene, securityTxt, robotsTxt, sitemapXml, MINI_APP_HOSTS } from "@meex-works/polish/serve";
+
+app.use("*", async (c, next) => { await next(); hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
+app.get("/.well-known/security.txt", (c) => c.text(securityTxt({ contact: "security@meex.work", policy: `${ORIGIN}/terms`, canonical: `${ORIGIN}/.well-known/security.txt` })));
+```
+
+`hygiene()` sets HSTS, nosniff, Referrer-Policy, Permissions-Policy and `Cross-Origin-Opener-Policy:
+same-origin-allow-popups` (never plain `same-origin` — wallet popups need `window.opener`), and
+governs framing: `X-Frame-Options: DENY` for a site, a CSP `frame-ancestors` list for a mini app
+that its host must frame. It deliberately emits no full Content-Security-Policy unless you pass
+one — a CSP is per app, and a wrong one is a blank page. `securityTxt()` is RFC 9116 with the
+one-year expiry the RFC caps at. Tested against the checker's own rules in `test/serve.test.mjs`.
+
 ## polish check · the hygiene
 
 <p align="center"><img src="docs/report.png" alt="polish check: a site after the pass at 15 of 15, a site before it at 8 of 15 with the fixes printed" width="100%"></p>
