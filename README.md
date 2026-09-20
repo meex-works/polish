@@ -116,7 +116,7 @@ The server half of `polish check`: what a Worker or fetch handler should emit, a
 ```js
 import { hygiene, securityTxt, robotsTxt, sitemapXml, MINI_APP_HOSTS } from "@meex-works/polish/serve";
 
-app.use("*", async (c, next) => { await next(); hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
+app.use("*", async (c, next) => { await next(); c.res = hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
 app.get("/.well-known/security.txt", (c) => c.text(securityTxt({ contact: "security@meex.work", policy: `${ORIGIN}/terms`, canonical: `${ORIGIN}/.well-known/security.txt` })));
 ```
 

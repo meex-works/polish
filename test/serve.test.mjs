@@ -55,3 +55,13 @@ test("robotsTxt() and sitemapXml() satisfy checkFiles' shape", () => {
   assert.match(xml, /<loc>https:\/\/x\.y\/how<\/loc><lastmod>2026-09-19<\/lastmod>/);
   assert.ok(checkFiles({ robots: 200, sitemap: 200, llms: 200 }).every((c) => c.ok));
 });
+
+test("hygiene(): an immutable response (redirect, fetch, assets) is re-wrapped, not thrown on", () => {
+  const redirect = Response.redirect("https://x.y/", 301);
+  assert.throws(() => redirect.headers.set("a", "b"), "the fixture really is immutable");
+  const out = hygiene(redirect);
+  assert.notEqual(out, redirect);
+  assert.equal(out.status, 301);
+  assert.equal(out.headers.get("location"), "https://x.y/");
+  assert.ok(out.headers.get("strict-transport-security"));
+});

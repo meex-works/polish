@@ -5,7 +5,7 @@
  *   import { hygiene, securityTxt } from "@meex-works/polish/serve";
  *
  *   // Hono
- *   app.use("*", async (c, next) => { await next(); hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
+ *   app.use("*", async (c, next) => { await next(); c.res = hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
  *   app.get("/.well-known/security.txt", (c) => c.text(securityTxt({ contact: "security@meex.work", policy: `${origin}/terms`, canonical: `${origin}/.well-known/security.txt` })));
  *
  *   // plain fetch()
@@ -27,10 +27,16 @@ export const MINI_APP_HOSTS = ["https://farcaster.xyz", "https://*.farcaster.xyz
 const HTML = (res) => /^text\/html/i.test(res.headers.get("content-type") ?? "");
 
 /**
- * Add the hygiene headers to a Response (mutates and returns it). HTML responses get the full
- * set; other responses only what is safe everywhere (HSTS, nosniff).
+ * Add the hygiene headers to a Response and return it. HTML responses get the full set; other
+ * responses only what is safe everywhere (HSTS, nosniff).
+ *
+ * 🔴 RETURNS A RESPONSE, WHICH MAY NOT BE THE ONE PASSED IN. A Response from fetch(), an
+ * assets binding, or Response.redirect() has immutable headers and `headers.set` throws; those
+ * are re-wrapped (`new Response(body, res)`) — same body, status and headers, now mutable. So
+ * always use the return value: `c.res = hygiene(c.res)`, `return hygiene(await handle(req))`.
  */
 export function hygiene(res, { frameAncestors = null, csp = null, hsts = "max-age=63072000; includeSubDomains; preload" } = {}) {
+  try { res.headers.set("X-Hygiene-Probe", "1"); res.headers.delete("X-Hygiene-Probe"); } catch { res = new Response(res.body, res); }
   const h = res.headers;
   const set = (k, v) => { if (!h.has(k)) h.set(k, v); };
   set("Strict-Transport-Security", hsts);
