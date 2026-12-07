@@ -1,7 +1,7 @@
 {
   "name": "@meex-works/polish",
   "version": "0.1.0",
-  "description": "Quality-of-life primitives for small web apps, and a checker for the hygiene that keeps wallets from flagging your domain.",
+  "description": "Quality-of-life primitives for small web apps, and a domain hygiene check, wallet blocklists included.",
   "type": "module",
   "license": "MIT",
   "author": "meex-works",

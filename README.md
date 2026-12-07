@@ -1,189 +1,303 @@
-<p align="center"><img src="docs/hero.png" alt="polish — the small things people feel, and a check for the hygiene that keeps wallets from flagging your domain" width="100%"></p>
-
 <p align="center">
-<a href="#qol--the-primitives"><b>qol</b> — seven quality-of-life primitives for a web app, one module, no dependencies</a><br>
-<a href="#polish-check--the-hygiene"><b>polish check</b> — a report on what a wallet's scanner and a human reviewer see when they look at your domain</a>
+  <a href="https://github.com/meex-works"><img src=".github/assets/banner.png" alt="polish: quality-of-life primitives for small web apps, and a domain hygiene check, wallet blocklists included" width="100%"></a>
 </p>
 
 <p align="center">
-<img alt="tests" src="https://img.shields.io/badge/tests-13%20passing-C8F31E?style=flat-square&labelColor=140A0D">
-<img alt="mutants" src="https://img.shields.io/badge/mutants-12%2F12%20caught-C8F31E?style=flat-square&labelColor=140A0D">
-<img alt="deps" src="https://img.shields.io/badge/dependencies-0-C8F31E?style=flat-square&labelColor=140A0D">
-<img alt="license" src="https://img.shields.io/badge/license-MIT-F4F1E8?style=flat-square&labelColor=140A0D">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2E5E8C?labelColor=1A1917" alt="MIT license"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/node-20%2B-2E5E8C?labelColor=1A1917" alt="Node 20 or later"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0-2E5E8C?labelColor=1A1917" alt="No dependencies"></a>
+  <a href="#tests"><img src="https://img.shields.io/badge/tests-20_passing-2E5E8C?labelColor=1A1917" alt="20 tests passing"></a>
+  <a href="#tests"><img src="https://img.shields.io/badge/mutants-12%2F12_caught-2E5E8C?labelColor=1A1917" alt="12 of 12 mutants caught"></a>
 </p>
 
----
+<p align="center">
+  <a href="#install"><b>Install</b></a> ·
+  <a href="#api"><b>API</b></a> ·
+  <a href="#good-to-know"><b>Good to know</b></a> ·
+  <a href="https://gitlab.com/meexworks/polish"><b>GitLab</b></a> ·
+  <a href="https://codeberg.org/meexworks/polish"><b>Codeberg</b></a> ·
+  <a href="https://github.com/meex-works"><b>meex-works</b></a>
+</p>
 
-Two halves, one reason: a web app that handles money is judged in seconds, by a person and by a program. The person feels whether the app *tells them what just happened*. The program — the domain scanner inside Phantom and Solflare — scores what your origin publishes. This repo is the checklist for both, as code that runs.
+# polish
 
-It came out of doing the same pass on three live Solana sites in two days and finding the same gaps each time. Everything here was verified by tapping the real control on the public host, not by reading the source.
+Two halves for a small web app that handles money. `qol` is seven browser primitives people feel: a note at the
+moment something happens, what changed since their last visit, one tap to copy or share, their recent lookups, an
+input that takes whatever they paste, a URL that survives a reload, and the camera as an input. `polish check` reads
+what your domain publishes (headers, `security.txt`, DNS records) and whether it's on the blocklists Phantom and
+Solflare publish, then prints the exact fix for each gap. `serve` produces those headers and files from a Worker or
+any `fetch` handler. Plain JavaScript modules, no dependencies.
 
-## qol · the primitives
+| Path | What's in it |
+|---|---|
+| [`src/qol.js`](src/qol.js), [`src/qol.css`](src/qol.css) | The seven browser primitives and their toast styles (`@meex-works/polish`, `@meex-works/polish/qol.css`) |
+| [`src/pure.js`](src/pure.js) | The parts with no DOM: recent list, since, address parsing, URL state (`@meex-works/polish/pure`) |
+| [`src/hygiene.mjs`](src/hygiene.mjs) | Every check as a pure function over inputs you gather (`@meex-works/polish/hygiene`) |
+| [`src/serve.mjs`](src/serve.mjs) | The headers, `security.txt`, `robots.txt` and sitemap a site should send (`@meex-works/polish/serve`) |
+| [`bin/polish.mjs`](bin/polish.mjs) | The `polish check` CLI |
+| [`demo/index.html`](demo/index.html) | All seven primitives wired on one page; open it over any static server |
+| [`test/`](test/), [`scripts/mutate.mjs`](scripts/mutate.mjs) | `node:test` suites on fixtures, and the mutation gate |
 
-<p align="center"><img src="docs/primitives.png" alt="the seven primitives" width="100%"></p>
+## Install
+
+Check a domain, nothing to install (Node 20 or later):
+
+```sh
+npx github:meex-works/polish check example.com
+```
+
+Use the modules in an app. The package isn't on npm; install it from GitHub:
+
+```sh
+npm i github:meex-works/polish
+```
+
+```js
+import { install, toast, since, urlState, addressIn } from "@meex-works/polish";   // browser
+import { hygiene, securityTxt } from "@meex-works/polish/serve";                   // Worker or server
+```
+
+Without a bundler, copy `src/qol.js`, `src/pure.js` and `src/qol.css` into one folder (`qol.js` imports `./pure.js`):
 
 ```html
 <link rel="stylesheet" href="qol.css">
 <script type="module">
   import { install } from "./qol.js";
-  const qol = install();           // delegates on; window.qol if you want it
+  const qol = install();   // the copy/share delegates on, and window.qol
 </script>
 ```
 
-Or `npm i github:meex-works/polish` and `import { install, toast, since, urlState } from "@meex-works/polish"`.
+## polish check
 
-### 1 · Toasts at the moment
+<p align="center">
+  <img src=".github/assets/polish-check.png" alt="polish check example.com: 18 checks with marks, 4 of 15 must/should checks passing, then the exact fix for each gap" width="100%">
+  <br><sub>A run against example.com, 6 December 2026 (excerpt: the fixes go on for every failing check).</sub>
+</p>
+
+```sh
+npx github:meex-works/polish check yourdapp.xyz          # the report, and the exact fix for each gap
+npx github:meex-works/polish check yourdapp.xyz --json   # the same as JSON, for CI
+```
+
+Read-only. It sends GET requests to `https://<domain>/` and `https://www.<domain>/`, then to `/`,
+`/.well-known/security.txt`, `/robots.txt`, `/sitemap.xml` and `/llms.txt` on whichever of the two answered 200
+(the apex if both or neither did); DNS queries for TXT, `_dmarc` TXT, MX and CAA; and two GETs to `raw.githubusercontent.com` for
+the wallets' published blocklists. Nothing else. Each request gives up after 12 seconds.
+
+| Check | Level | What it reads |
+|---|---|---|
+| `blocklist:phantom`, `blocklist:solflare` | must | Whether the domain, its `www.`, or a subdomain of it is on [Phantom's list](https://github.com/phantom/blocklist) or [Solflare's own list](https://github.com/solflare-wallet/blocklist) (Solflare ships both). A list that couldn't be fetched shows `?` and isn't scored, never "clean". |
+| `canonical` | should | Exactly one of apex and `www` answers 200 and the other redirects. |
+| `hsts` | must | `Strict-Transport-Security` with `max-age` of at least 180 days; `preload` is noted. |
+| `csp` | must | Present, `default-src 'none'` or `'self'`, and no `'unsafe-inline'` or wildcard in `script-src`. A loose policy is reported as loose, not as present. |
+| `framing` | must | `X-Frame-Options: DENY`/`SAMEORIGIN`, or `frame-ancestors` in the CSP. |
+| `nosniff`, `referrer`, `permissions` | should | `X-Content-Type-Options: nosniff`, a `Referrer-Policy`, a `Permissions-Policy`. |
+| `coop` | info | A `Cross-Origin-Opener-Policy` containing `same-origin`. |
+| `security.txt` | must | RFC 9116: a `Contact:` and an `Expires:` in the future and at most a year out. A `Policy:` line is noted. |
+| `robots.txt`, `sitemap.xml` | should | Each answers 200. |
+| `llms.txt` | info | Answers 200. |
+| `spf`, `dmarc`, `caa` | should | SPF ending in `-all` (`~all` is soft: a spoofed mail passes), DMARC `p=reject` or `p=quarantine`, at least one CAA record. |
+| `mx` | info | Whether there's an MX record, and notes a null MX (RFC 7505), which says the domain takes no mail. |
+
+The score counts must and should checks only: 6 must and 9 should, so a clean domain is 15 of 15. Every failing check
+prints the header, record or file to add, word for word.
+
+With `--json` you get the whole report:
+
+```json
+{
+  "domain": "example.com",
+  "checks": [
+    { "id": "csp", "level": "must", "ok": false, "detail": "missing",
+      "fix": "Content-Security-Policy: default-src 'none'; script-src 'self'; …" }
+  ],
+  "score": { "passed": 4, "of": 15 },
+  "fixes": [ … ]
+}
+```
+
+`checks` has all 18 in the order above (`ok` is `null` for an unfetched list); `fixes` is the failing ones. Exit code
+1 when any must check fails, 0 otherwise, 2 for a usage error.
+
+## API
+
+### qol, in the browser
+
+**Toasts at the moment**
 
 ```js
-toast("Saved 2025 Mega Charizard X EX · PSA 9", { key: "save" });
+toast("Saved", { key: "save" });
 toast("Removed from saved", { key: "rm", action: { label: "Undo", run: putBack } });
 toast("Could not reach the feed", { kind: "alert", action: { label: "Retry", run: reload } });
 ```
 
-A plain store, not framework context, so a fetch callback or a service worker's message handler can raise one. Keyed repeats collapse (`Saved … (×3)`) instead of stacking. Hover pauses the clock. Escape closes the newest. Three at most, and one with an action is never evicted. `role=status`, or `alert` for a failure. Motion only under `prefers-reduced-motion: no-preference`.
+`toast(text, { key, kind = "status", action, ms = 5200, body })` returns a handle for `dismiss(handle)`. A plain store,
+not framework context, so a fetch callback or a service worker's message handler can raise one. A repeat with the same
+`key` updates the one on screen (`Saved (×3)`) instead of stacking. Hover pauses it (it closes 1.8 s after the pointer
+leaves); Escape closes the newest. At most
+three show; when a fourth arrives, the oldest one without an action goes first. `role="status"`, or `role="alert"`
+for `kind: "alert"`. Motion only under `prefers-reduced-motion: no-preference`. Restyle it with the custom properties
+at the top of `qol.css` (`--qol-bg`, `--qol-ink`, `--qol-accent` and five more).
 
-Rules worth keeping: a removal gets a toast *because* it gets an Undo. A toast never replaces an inline state that has to persist — a form error, a "denied" explanation. A wallet that rejected a signature is "Nothing was signed", never red.
+A removal gets a toast because it gets an Undo. A toast never replaces an inline state that has to stay, like a form
+error.
 
-### 2 · Since your last visit
+**Since your last visit**
 
 ```js
-since("seen:pool:charizard", { cards: 4, spot: 102 }, (prev, now) => [
+since("seen:pool", { cards: 4, spot: 102 }, (prev, now) => [
   now.cards > prev.cards && `${now.cards - prev.cards} weighed in`,
   now.spot !== prev.spot && `spot ${prev.spot} → ${now.spot}`,
 ]);
-// → toast: "Since your last visit: 1 weighed in · spot 100 → 102"
+// with { cards: 3, spot: 100 } stored last time → toast: "Since your last visit: 1 weighed in · spot 100 → 102"
 ```
 
-A snapshot in the browser, compared on the next load. **The first visit says nothing** — there is no last time to be newer than — and nothing moving says nothing either, rather than "0 changes".
+`since(key, now, describe, { store, ms = 9000 })` keeps `now` in `localStorage` and returns the lines `describe(prev,
+now)` produced, falsy ones dropped. The first visit returns `null` and says nothing (there's no last time to be newer
+than); a visit where nothing moved returns `[]` and says nothing either.
 
-### 3 · Copy and share
+**Copy and share**
 
 ```html
-<button data-copy="7eajtBtVm7HAY4Y6XKDWF1YuBx1WPgYNkPWDEpuBtYrW" data-copy-what="the program address">⧉</button>
-<button data-share data-share-title="Charizard · PSA 9">Share</button>
+<button data-copy="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" data-copy-what="the token program">Copy</button>
+<button data-share data-share-title="This page">Share</button>
 ```
 
-Two attributes, delegated once. A 44-character address is never retyped: base58 has no `0`, `O`, `I` or `l`, so a transposition does not look wrong — it looks like an address. Share opens the platform sheet where there is one (phones) and copies the link everywhere else; a dismissed sheet is not an error and says nothing.
+Two attributes, one delegated click listener (`install()` adds it, or call `delegate()`). `data-copy` copies its value,
+or the element's own text if empty, and the toast says what was copied (`data-copy-what`, or the value shortened).
+`data-share` opens the platform share sheet where there is one and copies the link everywhere else; it shares
+`data-share`'s URL, or the page. A dismissed sheet isn't an error and says nothing.
 
-### 4 · Recent lookups
+**Recent lookups**
 
 ```js
-recent.add("certs", "62423762");     // newest first, deduped, five at most
-recent.get("certs");                  // ["62423762", …]
+recent.add("certs", "62423762");   // newest first, no duplicates, five at most
+recent.get("certs");                // ["62423762", …]
 recent.clear("certs");
 ```
 
-Pure over an injected store (`src/pure.js`), so a `localStorage` that throws — private windows, blocked site data — reads as an empty list and never throws out. Render the chips after mount: the list lives in the browser, and the server has a different one.
+`localStorage` that throws (private windows, blocked site data) reads as an empty list and never throws out. Render the
+list after mount: it lives in the browser, and a server render has a different one.
 
-### 5 · Paste anything
+**Paste anything**
 
 ```js
-addressIn("https://solscan.io/account/BsqgzLhSLifw9EV9RwcCevZjEMb4gDYjFuD2m5s62yas?cluster=devnet");
-// → "BsqgzLhSLifw9EV9RwcCevZjEMb4gDYjFuD2m5s62yas"   (the last address in the text; explorer URLs end with it)
-evmAddressIn("see 0x000000000000000000000000000000000000dEaD");
+addressIn("https://solscan.io/account/TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA?cluster=devnet");
+// → "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"   (the last match: explorer URLs end with the address)
+evmAddressIn("burned at 0x000000000000000000000000000000000000dEaD");
+// → "0x000000000000000000000000000000000000dEaD"
 ```
 
-An input that takes what the person has — an address on its own, or inside a link that carries one — and tells them what it read out of it.
+For an input that takes what the person has, an address on its own or a link that carries one, and tells them what
+it read out of it.
 
-### 6 · URLs that survive
+**URLs that survive**
 
 ```js
 const state = urlState({ q: { default: "" }, sort: { default: "new", allow: ["new", "old"] }, under: { default: false } });
-state.read();                          // from the address bar; unknown `sort` falls to "new"
-state.write({ q: "charizard", sort: "old", under: true });   // ?q=charizard&sort=old&under=1, via replaceState
+state.write({ q: "charizard", sort: "old", under: true });   // ?q=charizard&sort=old&under=1, by replaceState
+state.read();                                               // on ?sort=evil → { q: "", sort: "new", under: false }
 ```
 
-Defaults are omitted so a clean search has a clean URL. **An unknown value falls to the default** — a typo'd `?sort=evil` must not be forwarded to an API as a filter it has never heard of, because a search that returns nothing for it looks exactly like "no results". `replaceState`, never `pushState`: typing must not fill the back button.
+Values equal to their default are left out, so a clean search has a clean URL. A value outside `allow` falls back to
+the default rather than reaching your API as a filter it has never heard of. Booleans are written `1`; numbers that
+don't parse fall back too. `replaceState`, never `pushState`: typing doesn't fill the back button.
 
-### 7 · The camera as an input
+**The camera as an input**
 
 ```js
 const address = await scanQr(video, {
-  accept: addressIn,                                       // clean the text, or return null to keep looking
-  loadDecoder: () => import("/vendor/jsqr.js").then(() => window.jsQR),   // only if BarcodeDetector is missing
+  accept: addressIn,                                                      // clean the text, or null to keep looking
+  loadDecoder: () => import("/vendor/jsqr.js").then(() => window.jsQR),   // only used without BarcodeDetector
   signal: controller.signal,
 });
 ```
 
-Where a long code would otherwise be typed from a physical thing — a grading label, a wallet's QR on another phone. The platform's `BarcodeDetector` first (Android Chrome, desktop Chromium); a decoder you supply on the frames if it is missing (jsQR, vendored under your own origin — a strict CSP allows no CDN); and `decodeQrFile(file, jsQR, addressIn)` behind a `<input type="file" accept="image/*" capture="environment">` that opens the phone's camera directly for the one-off case. The camera is released on every exit.
+For a long code that would otherwise be typed from a physical thing, like a label or another phone's screen. It uses
+the browser's `BarcodeDetector` where there is one, otherwise the decoder you load (jsQR's shape: `(data, width,
+height, options) → { data }`), and checks a frame every 200 ms. It rejects with `no camera`, `no decoder` or
+`aborted`, or with the browser's own error if the camera is refused, so you can fall back to
+`<input type="file" accept="image/*" capture="environment">` and `decodeQrFile(file, jsQR, addressIn)`.
 
-`demo/index.html` wires all seven. Open it over any static server.
+**Everything at once**
 
-## serve · the hygiene, produced
+`install({ global = true })` turns the copy/share delegates on and returns `{ toast, dismiss, since, recent, urlState,
+scanQr, decodeQrFile, addressIn, evmAddressIn, shorten }`, also set as `window.qol` unless `global: false`.
+`@meex-works/polish/pure` has the DOM-free versions that take a store you pass in: `readRecent`, `pushRecent`,
+`clearRecent`, `since(store, key, now, describe)`, `serializeState`, `parseState`, `memoryStore`, `shorten`.
 
-The server half of `polish check`: what a Worker or fetch handler should emit, as code.
+### serve, on the server
+
+The other side of `polish check`: what a Worker or `fetch` handler should send.
 
 ```js
 import { hygiene, securityTxt, robotsTxt, sitemapXml, MINI_APP_HOSTS } from "@meex-works/polish/serve";
 
-app.use("*", async (c, next) => { await next(); c.res = hygiene(c.res, { frameAncestors: MINI_APP_HOSTS }); });
-app.get("/.well-known/security.txt", (c) => c.text(securityTxt({ contact: "security@meex.work", policy: `${ORIGIN}/terms`, canonical: `${ORIGIN}/.well-known/security.txt` })));
+// Hono
+app.use("*", async (c, next) => { await next(); c.res = hygiene(c.res); });
+app.get("/.well-known/security.txt", (c) => c.text(securityTxt({ contact: "security@example.com", policy: "https://example.com/security" })));
+
+// any fetch handler
+export default { fetch: async (req) => hygiene(await handle(req)) };
 ```
 
-`hygiene()` sets HSTS, nosniff, Referrer-Policy, Permissions-Policy and `Cross-Origin-Opener-Policy:
-same-origin-allow-popups` (never plain `same-origin` — wallet popups need `window.opener`), and
-governs framing: `X-Frame-Options: DENY` for a site, a CSP `frame-ancestors` list for a mini app
-that its host must frame. It deliberately emits no full Content-Security-Policy unless you pass
-one — a CSP is per app, and a wrong one is a blank page. `securityTxt()` is RFC 9116 with the
-one-year expiry the RFC caps at. Tested against the checker's own rules in `test/serve.test.mjs`.
-
-## polish check · the hygiene
-
-<p align="center"><img src="docs/report.png" alt="polish check: a site after the pass at 15 of 15, a site before it at 8 of 15 with the fixes printed" width="100%"></p>
+`hygiene(new Response("…", { headers: { "content-type": "text/html" } }))` comes back with:
 
 ```
-npx github:meex-works/polish check yourdapp.xyz          # a report, and the exact fix for each gap
-npx github:meex-works/polish check yourdapp.xyz --json   # for CI; exit 1 when a must-check fails
+cross-origin-opener-policy: same-origin-allow-popups
+permissions-policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+referrer-policy: strict-origin-when-cross-origin
+strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-content-type-options: nosniff
+x-frame-options: DENY
 ```
 
-Read-only. It sends GET requests to the domain, DNS queries, and two GETs to GitHub for the wallets' published blocklists. Nothing else.
+- `hygiene(res, { frameAncestors, csp, hsts })` returns a Response, which may be a new one: a Response from `fetch()`,
+  an assets binding or `Response.redirect()` has immutable headers, so it's re-wrapped. Always use the return value.
+  It never overwrites a header you already set. Non-HTML responses get only HSTS and `nosniff`.
+- `Cross-Origin-Opener-Policy` is `same-origin-allow-popups`, not `same-origin`: wallet and sign-in popups need
+  `window.opener`.
+- Framing: `X-Frame-Options: DENY` by default. A mini app is framed by its host on purpose, so pass
+  `frameAncestors: MINI_APP_HOSTS` (the Farcaster and Base hosts) or your own list, and it sends a CSP
+  `frame-ancestors 'self' …` instead.
+- No full Content-Security-Policy unless you pass `csp`. A CSP is per app, and a wrong one is a blank page.
+- `securityTxt({ contact, policy, canonical, languages = "en", expires, now })` writes RFC 9116 text; `mailto:` is
+  added to a bare address, and `Expires` defaults to a year from now, the most the RFC allows.
+- `robotsTxt(origin, { disallow })` and `sitemapXml([{ loc, lastmod, priority }])` write files that pass `polish check`.
 
-### What it checks, and why a wallet cares
+### hygiene, as pure functions
 
-| check | level | what a scanner or reviewer reads into it |
-|---|---|---|
-| `blocklist:phantom`, `blocklist:solflare` | must | Whether the domain is on the lists the wallets actually ship ([Phantom's](https://github.com/phantom/blocklist), which [Solflare's](https://github.com/solflare-wallet/blocklist) is built from). A subdomain hit counts. A list that could not be fetched reads as *unknown*, never as clean. |
-| `canonical` | should | Exactly one of apex/www answers 200 and the other redirects. Two canonicals means every social card that names the other one points at a redirect, and several scrapers do not follow one. |
-| `hsts` | must | ≥ 180 days; `preload` noted. |
-| `csp` | must | Present, `default-src 'none'` or `'self'`, and `script-src` without `'unsafe-inline'` or a wildcard. A loose CSP is reported as loose, not as present. |
-| `framing` | must | `X-Frame-Options` or `frame-ancestors`. A dapp that can be framed can be clickjacked into a signature. |
-| `nosniff` · `referrer` · `permissions` · `coop` | should / info | The headers a scanner expects to find on a site that is looked after. |
-| `security.txt` | must | RFC 9116: `Contact:`, an `Expires:` that is in the future and within a year, a `Policy:` link noted. |
-| `robots.txt` · `sitemap.xml` · `llms.txt` | should / info | Crawlable, listed, and described in words for the models that will summarise your site whether you like it or not. |
-| `spf` · `dmarc` · `mx` · `caa` | should / info | `v=spf1 … -all` (a `~all` is soft: a spoofed mail passes), DMARC `p=reject` or `quarantine`, a null MX when the domain never mails, and a CAA so only your CA can issue for the name. **Phishing sent "from" your domain feeds the reputation scanners** — closing that costs three DNS records. |
+`@meex-works/polish/hygiene` is the checker without the network: `checkHeaders(headers)`, `checkSecurityTxt(text, now)`,
+`checkDns({ txt, dmarc, mx, caa })`, `checkCanonical(apex, www)`, `checkFiles({ robots, sitemap, llms })`,
+`parseBlocklist(yaml)`, `checkBlocklists(domain, lists)`, and `report(domain, inputs)`, which runs them all and scores
+them. Each check is `{ id, level, ok, detail, fix }`.
 
-Every failing check prints the header, record or file to add — the exact text, not "improve your security".
+## Good to know
 
-### What it cannot check
-
-**Domain age.** Phantom and Solflare both run every domain through Blowfish, whose automated score weighs age and history heavily; a domain registered this week is flagged for being new, whatever it publishes. That clears with time, or sooner with a review — Phantom's staff point developers at `review@phantom.com`, and Blowfish has said a vouch from someone known in the Solana community speeds it. This tool tells you what is yours to fix; age is not.
-
-**Signing shape.** When your app signs, use Wallet Standard / `signAndSendTransaction`, never `signTransaction` plus your own send — the sign-only shape is the one simulation treats as drainer-like. Not observable from outside; on you.
-
-### Measured
-
-Three live Solana sites, the same operator, the day this was written: **6 of 15**, **8 of 15**, and — after the pass this repo encodes — **15 of 15**. The two that scored low had the headers a framework gives you and nothing a reviewer looks for: no CSP, no `security.txt`, a soft SPF, no DMARC, no CAA. None of the three was on either wallet's blocklist; the warning one of them showed was age.
+- **Not checked: domain age or history.** Nothing you publish changes either one, and this tool doesn't look.
+- **How you sign matters too, and it can't be seen from outside.** Phantom's docs recommend `signAndSendTransaction`
+  over signing and sending the transaction yourself ([Phantom docs](https://docs.phantom.com/solana/sending-a-transaction)).
+- The `coop` fix line suggests `same-origin`; for a site that opens wallet popups, send `same-origin-allow-popups` as
+  `serve` does. The check passes either.
+- `serve` alone won't reach 15 of 15: the `csp` check wants a full policy, which you write and pass as `csp`.
+- `addressIn` doesn't validate. Any 32 to 44 character base58 run counts, so a pasted 88-character transaction
+  signature returns its last 44 characters. `evmAddressIn` doesn't check the checksum.
+- `scanQr` stops the camera on every exit once it's scanning. If `video.play()` or your `loadDecoder()` throws first,
+  it rejects without stopping it; stop the tracks on `video.srcObject` yourself in that case.
+- `delegate()` installs once per page, on the first root it's given.
+- The CLI's requests identify as `polish-check/0.1 (+https://github.com/meex-works/polish)`.
 
 ## Tests
 
-```
-npm test          # 13 tests: the pure primitives and every check, on fixtures
-npm run mutate    # 12 mutants, each breaking one guard; the suite must go red for every one
-```
-
-A green suite proves nothing on its own. The gate breaks the dedupe, the cap, the first-visit rule, the last-address rule, the unknown-URL-value fallback, the `unsafe-inline` test, the HSTS floor, the security.txt expiry, the soft-SPF test, the two-canonicals test, the unfetched-list-is-unknown rule and the subdomain hit — and checks that a test fails for each. Two of those mutants survived the first run; the tests that catch them now were written because of it.
-
-## Layout
-
-```
-src/pure.js       recent · since · addressIn · urlState — no DOM, tested directly
-src/qol.js        toasts · copy/share delegates · scanQr · install()
-src/qol.css       the toast styles; override the custom properties
-src/hygiene.mjs   every check as a pure function over gathered inputs
-bin/polish.mjs    the CLI: gathers, reports, exits 1 on a failed must
-test/             node:test, fixtures only
-scripts/mutate.mjs
-demo/index.html   the seven primitives, wired
+```sh
+npm test          # 20 tests on fixtures: the pure primitives, every check, and serve against the checker's rules
+npm run mutate    # 12 mutants, each breaking one guard; the suite has to fail for every one
 ```
 
-MIT. Built by [meex-works](https://github.com/meex-works).
+The mutants break the recent-list dedupe and cap, the first-visit rule, the last-address rule, the unknown-URL-value
+fallback, the `unsafe-inline` test, the HSTS floor, the `security.txt` expiry, the soft-SPF test, the two-canonicals
+test, the unfetched-list-is-unknown rule and the subdomain hit. A green suite proves nothing on its own.
+
+## License
+
+MIT © 2026 meex-works. See [LICENSE](LICENSE).
